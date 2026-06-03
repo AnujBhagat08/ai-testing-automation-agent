@@ -15,12 +15,18 @@ function Provider({
   }, []);
 
   const CreateNewUser = async () => {
-    const result = await axios.post("/api/users", {});
-
-    console.log("Result", result);
-
-    setUserDetail(result.data?.user);
-  };
+    try {
+        const result = await axios.post('/api/users', {}); 
+        
+        console.log('Result', result); 
+        
+        if (result.data?.user) {
+            setUserDetail(result.data.user);
+        }
+    } catch (error) {
+        console.error('Error creating user:', error);
+    }
+};
 
   return (
     <UserDetailContext.Provider value={{ userDetail, setUserDetail }}>
