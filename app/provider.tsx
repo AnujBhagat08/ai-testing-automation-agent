@@ -16,20 +16,20 @@ function Provider({
 
   const CreateNewUser = async () => {
     try {
-        const result = await axios.post('/api/users', {}); 
-        
-        console.log('Result', result); 
-        
-        if (result.data?.user) {
-            setUserDetail(result.data.user);
-        }
+      const result = await axios.post("/api/users", {});
+
+      console.log("Result", result);
+
+      if (result.data?.user) {
+        setUserDetail(result.data.user);
+      }
     } catch (error) {
-        console.error('Error creating user:', error);
+      console.error("Error creating user:", error);
     }
-};
+  };
 
   return (
-    <UserDetailContext.Provider value={{ userDetail, setUserDetail }}>
+    <UserDetailContext.Provider value={[userDetail, setUserDetail]}>
       <div>{children}</div>
     </UserDetailContext.Provider>
   );
