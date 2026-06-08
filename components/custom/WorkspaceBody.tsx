@@ -6,26 +6,48 @@ import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import EmptyWorkspace from "./EmptyWorkspace";
 import axios from "axios";
-import { useRouter } from "next/navigation";
+import RepoDialog from "../custom/RepoDialog";
 
 function WorkspaceBody() {
+  const [userDetail] = useContext(UserDetailContext);
+  const [savedRepos, setSavedRepos] = useState<any[]>([]);
+  const [refresh, setRefresh] = useState(false);
 
-  const { userDetail } = useContext(UserDetailContext);
-  const router = useRouter();
+  useEffect(() => {
+    GetGithubUserToken();
+  }, []);
 
-  useEffect(()=>{
-    GetGithubUserToken()
-  },[])
+  useEffect(() => {
+    if (!userDetail?.id) return;
+    fetchSavedRepos();
+  }, [userDetail?.id, refresh]);
 
-  const [token , setToken] = useState('');
-  const GetGithubUserToken=async()=>{
-    const result = await axios.get('/api/github/token')
-    console.log(result.data.token)
-    setToken(result.data.token)
-  }
+  const [token, setToken] = useState("");
+  const GetGithubUserToken = async () => {
+    try {
+      const result = await axios.get("/api/github/token");
+      setToken(result.data.token || "");
+    } catch (error) {
+      console.warn("GitHub token fetch failed", error);
+      setToken("");
+    }
+  };
+
+  const fetchSavedRepos = async () => {
+    try {
+      const result = await axios.get(`/api/user-repo?userId=${userDetail.id}`);
+      setSavedRepos(result.data);
+    } catch (error) {
+      console.error("Failed to load saved repos", error);
+    }
+  };
 
   const OnAddRepo = async () => {
     window.location.href = "/api/github";
+  };
+
+  const refreshRepoList = () => {
+    setRefresh((prev) => !prev);
   };
 
   return (
@@ -47,13 +69,36 @@ function WorkspaceBody() {
           <h2 className="text-lg">Connect Github & Add Repository</h2>
         </div>
         <div>
-          {!token?<Button onClick={OnAddRepo}>Setup</Button> : <Button onClick={OnAddRepo}>+ Add Repo</Button>}
+          {!token ? (
+            <Button onClick={OnAddRepo}>Setup</Button>
+          ) : (
+            <RepoDialog setRefereshPage={refreshRepoList} />
+          )}
         </div>
       </Card>
 
       <Card className="mt-10 ">
         <CardContent>
-          <EmptyWorkspace />
+          {savedRepos.length === 0 ? (
+            <EmptyWorkspace />
+          ) : (
+            <div className="space-y-4">
+              {savedRepos.map((repo) => (
+                <div key={repo.id} className="p-4 border rounded-lg">
+                  <h3 className="text-xl font-semibold">{repo.name}</h3>
+                  <p className="text-sm text-slate-600">
+                    {repo.description || "No description"}
+                  </p>
+                  <div className="mt-2 text-xs text-slate-500">
+                    <span className="mr-4">
+                      Default branch: {repo.defaultBranch}
+                    </span>
+                    <span>Private: {repo.private === 1 ? "Yes" : "No"}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
